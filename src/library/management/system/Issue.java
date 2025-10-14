@@ -136,38 +136,107 @@ public class Issue extends javax.swing.JFrame {
     }//GEN-LAST:event_btnsearchActionPerformed
 
     private void btnissueActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnissueActionPerformed
-        // TODO add your handling code here:
-        if(txtbook.getText().equals("")){
-            JOptionPane.showMessageDialog(this,"all Fields are required");
-            txtbook.requestFocus();
-        } 
-        else{
-            try {
-                pst=con.prepareStatement("Update book1 setatut ss=?,issue=?, duedate=?,stud1id=?  WHERE id = ?");
-                pst.setString(1,"Issued");
-                pst.setString(2,txtidate.getText());
-                pst.setString(3,txtduedate.getText());
-                pst.setString(4,txtstid.getText());
-                pst.setString(5, txtbook.getText()); // Book ID for WHERE clause
-                //pst.setString(4, txtbook.getText());
-                int updated = pst.executeUpdate(); // This actually runs the update
+//        // TODO add your handling code here:
+//        if(txtbook.getText().equals("")){
+//            JOptionPane.showMessageDialog(this,"all Fields are required");
+//            txtbook.requestFocus();
+//        } 
+//        else{
+//            try {
+//                pst=con.prepareStatement("Update book1 setatut ss=?,issue=?, duedate=?,stud1id=?  WHERE id = ?");
+//                pst.setString(1,"Issued");
+//                pst.setString(2,txtidate.getText());
+//                pst.setString(3,txtduedate.getText());
+//                pst.setString(4,txtstid.getText());
+//                pst.setString(5, txtbook.getText()); // Book ID for WHERE clause
+//                //pst.setString(4, txtbook.getText());
+//                int updated = pst.executeUpdate(); // This actually runs the update
+//
+//                if (updated > 0) {
+//                   JOptionPane.showMessageDialog(this, "Book Issued Successfully");
+//                   txtbook.setText("");
+//                   txtbname.setText("");
+//                   txtstid.setText("");
+//                   txtidate.setText("");
+//                   txtduedate.setText("");
+//                   } else {
+//                      JOptionPane.showMessageDialog(this, "No matching book found to update");
+//               }
+//
+//            } catch (SQLException ex) {
+//                Logger.getLogger(Issue.class.getName()).log(Level.SEVERE, null, ex);
+//            }
+//            
+//        }
+  
+    if (txtbook.getText().equals("") || txtstid.getText().equals("") || txtidate.getText().equals("") || txtduedate.getText().equals("")) {
+    JOptionPane.showMessageDialog(this, "All fields are required");
+    return;
+}
 
-                if (updated > 0) {
-                   JOptionPane.showMessageDialog(this, "Book Issued Successfully");
-                   txtbook.setText("");
-                   txtbname.setText("");
-                   txtstid.setText("");
-                   txtidate.setText("");
-                   txtduedate.setText("");
-                   } else {
-                      JOptionPane.showMessageDialog(this, "No matching book found to update");
-               }
+try {
+    // Fetch student details
+    PreparedStatement psStudent = con.prepareStatement("SELECT * FROM stud1 WHERE id = ?");
+    psStudent.setString(1, txtstid.getText());
+    ResultSet rsStudent = psStudent.executeQuery();
 
-            } catch (SQLException ex) {
-                Logger.getLogger(Issue.class.getName()).log(Level.SEVERE, null, ex);
-            }
-            
-        }
+    if (!rsStudent.next()) {
+        JOptionPane.showMessageDialog(this, "Student not found");
+        return;
+    }
+
+    // Fetch book details
+    PreparedStatement psBook = con.prepareStatement("SELECT * FROM book1 WHERE id = ?");
+    psBook.setString(1, txtbook.getText());
+    ResultSet rsBook = psBook.executeQuery();
+
+    if (!rsBook.next()) {
+        JOptionPane.showMessageDialog(this, "Book not found");
+        return;
+    }
+
+    // Insert into book_issue_log with status
+    PreparedStatement pst = con.prepareStatement(
+        "INSERT INTO book_issue_log (book_id, book_name, publisher, price, year, issue_date, due_date, student_id, student_name, course, branch, semester, status) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    );
+
+    pst.setString(1, rsBook.getString("id"));
+    pst.setString(2, rsBook.getString("name"));
+    pst.setString(3, rsBook.getString("publisher"));
+    pst.setString(4, rsBook.getString("price"));
+    pst.setString(5, rsBook.getString("year"));
+    pst.setString(6, txtidate.getText());
+    pst.setString(7, txtduedate.getText());
+    pst.setInt(8, rsStudent.getInt("id"));
+    pst.setString(9, rsStudent.getString("name"));
+    pst.setString(10, rsStudent.getString("course"));
+    pst.setString(11, rsStudent.getString("branch"));
+    pst.setString(12, rsStudent.getString("semester"));
+    pst.setString(13, "Issued"); // Status
+
+    int inserted = pst.executeUpdate();
+
+    if (inserted > 0) {
+        // Optionally update book1 status
+        PreparedStatement psUpdateBook = con.prepareStatement("UPDATE book1 SET status = ? WHERE id = ?");
+        psUpdateBook.setString(1, "Issued");
+        psUpdateBook.setString(2, txtbook.getText());
+        psUpdateBook.executeUpdate();
+
+        JOptionPane.showMessageDialog(this, "Book Issued and Logged Successfully");
+        txtbook.setText("");
+        txtbname.setText("");
+        txtstid.setText("");
+        txtidate.setText("");
+        txtduedate.setText("");
+    } else {
+        JOptionPane.showMessageDialog(this, "Failed to issue book");
+    }
+
+} catch (SQLException ex) {
+    Logger.getLogger(Issue.class.getName()).log(Level.SEVERE, null, ex);
+}
     }//GEN-LAST:event_btnissueActionPerformed
 
     public static void main(String args[]) {

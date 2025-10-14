@@ -150,93 +150,156 @@ public class ReturnBook extends javax.swing.JFrame {
 
     private void btnsearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnsearchActionPerformed
         // TODO add your handling code here:
-        if(txtstudid.getText().equals("")){
-            JOptionPane.showMessageDialog(this,"all Fields are required");
-            txtstudid.requestFocus();
-        } 
-        else{
-            try {
-                pst=con.prepareStatement("SELECT stud1.id, stud1.name, book1.id, book1.name, book1.issue, book1.duedate " +
-    "FROM stud1 INNER JOIN book1 ON stud1.id = book1.stud1id " +
-    "WHERE stud1.id = ?"
-
-);
-                pst.setString(1,txtstudid.getText());
-                rs=pst.executeQuery();
-                if(rs.next()){
-                    txtbookid.setText(rs.getString(3));
-                    txtstudname.setText(rs.getString(2));
-                    txtduedate.setText(rs.getString(6));
-                    txtbookname.setText(rs.getString(4));
-                    txtidate.setText(rs.getString(5));
-                }
-                else{
-                JOptionPane.showMessageDialog(this,"Please enter valid student id");
-                
-                }   
-         
-            } catch (java.sql.SQLException ex) {
-                Logger.getLogger(Issue.class.getName()).log(Level.SEVERE, null, ex);
-            }
-        }
-    }//GEN-LAST:event_btnsearchActionPerformed
-
-    private void btnreturnActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnreturnActionPerformed
-        // TODO add your handling code here:
 //        if(txtstudid.getText().equals("")){
 //            JOptionPane.showMessageDialog(this,"all Fields are required");
 //            txtstudid.requestFocus();
 //        } 
 //        else{
 //            try {
-//                pst=con.prepareStatement("UPDATE book1 set status=?,issue=?,duedate=?,stud1id=? where book1.id=?");
-//                pst.setString(1,"Issued");
-//                pst.setString(2,"");
-//                pst.setString(3,"");
-//                pst.setString(4,"");
-//                pst.setString(5,txtbookid.getText());
-//                pst.executeUpdate();
-//                JOptionPane.showMessageDialog(this,"Book Returned");
+//                pst=con.prepareStatement("SELECT stud1.id, stud1.name, book1.id, book1.name, book1.issue, book1.duedate " +
+//    "FROM stud1 INNER JOIN book1 ON stud1.id = book1.stud1id " +
+//    "WHERE stud1.id = ?"
+//
+//);
+//                pst.setString(1,txtstudid.getText());
+//                rs=pst.executeQuery();
+//                if(rs.next()){
+//                    txtbookid.setText(rs.getString(3));
+//                    txtstudname.setText(rs.getString(2));
+//                    txtduedate.setText(rs.getString(6));
+//                    txtbookname.setText(rs.getString(4));
+//                    txtidate.setText(rs.getString(5));
+//                }
+//                else{
+//                JOptionPane.showMessageDialog(this,"Please enter valid student id");
+//                
+//                }   
+//         
+//            } catch (java.sql.SQLException ex) {
+//                Logger.getLogger(Issue.class.getName()).log(Level.SEVERE, null, ex);
+//            }
+//        }
+if (txtstudid.getText().equals("")) {
+    JOptionPane.showMessageDialog(this, "All fields are required");
+    txtstudid.requestFocus();
+} else {
+    try {
+        pst = con.prepareStatement(
+            "SELECT book_id, book_name, issue_date, due_date, student_name " +
+            "FROM book_issue_log " +
+            "WHERE student_id = ? AND returned = FALSE"
+        );
+        pst.setInt(1, Integer.parseInt(txtstudid.getText()));
+        rs = pst.executeQuery();
+
+        boolean found = false;
+       while (rs.next()) {
+    // You can either display the first one or populate a table/list
+        txtbookid.setText(rs.getString("book_id"));
+        txtbookname.setText(rs.getString("book_name"));
+        txtidate.setText(rs.getString("issue_date"));
+        txtduedate.setText(rs.getString("due_date"));
+        txtstudname.setText(rs.getString("student_name"));
+        found = true;
+        break; // Remove this if you want to show all books in a table
+}
+
+if (!found) {
+    JOptionPane.showMessageDialog(this, "No active issued book found for this student");
+}
+
+
+    } catch (SQLException ex) {
+        Logger.getLogger(Issue.class.getName()).log(Level.SEVERE, null, ex);
+    }
+}
+    }//GEN-LAST:event_btnsearchActionPerformed
+
+    private void btnreturnActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnreturnActionPerformed
+        // TODO add your handling code here:
+        if (txtstudid.getText().equals("") || txtbookid.getText().equals("")) {
+        JOptionPane.showMessageDialog(this, "All fields are required");
+        txtstudid.requestFocus();
+        return;
+    }
+
+    try {
+        // Step 1: Check if the book is issued and not yet returned
+        PreparedStatement psCheck = con.prepareStatement(
+            "SELECT * FROM book_issue_log WHERE book_id = ? AND student_id = ? AND returned = FALSE"
+        );
+        psCheck.setString(1, txtbookid.getText());
+        psCheck.setInt(2, Integer.parseInt(txtstudid.getText()));
+        ResultSet rsCheck = psCheck.executeQuery();
+
+        if (!rsCheck.next()) {
+            JOptionPane.showMessageDialog(this, "No active issued book found for this student");
+            return;
+        }
+
+        // Step 2: Update book_issue_log to mark as returned
+        PreparedStatement pstReturn = con.prepareStatement(
+            "UPDATE book_issue_log SET returned = TRUE, status = 'Returned' " +
+            "WHERE book_id = ? AND student_id = ? AND returned = FALSE"
+        );
+        pstReturn.setString(1, txtbookid.getText());
+        pstReturn.setInt(2, Integer.parseInt(txtstudid.getText()));
+        pstReturn.executeUpdate();
+
+        // Step 3: Reset book1 status and clear issue details
+        PreparedStatement pstBookReset = con.prepareStatement(
+            "UPDATE book1 SET status = 'Returned', stud1id = NULL, issue = '', duedate = '' WHERE id = ?"
+        );
+        pstBookReset.setString(1, txtbookid.getText());
+        pstBookReset.executeUpdate();
+
+        // Step 4: Clear form fields
+        JOptionPane.showMessageDialog(this, "Book Returned Successfully");
+        txtidate.setText("");
+        txtbookid.setText("");
+        txtbookname.setText("");
+        txtstudid.setText("");
+        txtstudname.setText("");
+        txtduedate.setText("");
+
+    } catch (SQLException ex)
+    {
+        Logger.getLogger(ReturnBook.class.getName()).log(Level.SEVERE, null, ex);
+    }
+
+
+  
+
+
+//    if (txtstudid.getText().equals("")) {
+//        JOptionPane.showMessageDialog(this, "All fields are required");
+//        txtstudid.requestFocus();
+//    } else {
+//        try {
+//            pst = con.prepareStatement("UPDATE book1 SET status=?, issue=?, duedate=?, stud1id=? WHERE id=?");
+//
+//            pst.setString(1, "Returned"); // Use "Returned" instead of "Issued"
+//            pst.setString(2, "");         // Clear issue date
+//            pst.setString(3, "");         // Clear due date
+//            pst.setNull(4, java.sql.Types.INTEGER); // Set stud1id to NULL
+//            pst.setString(5, txtbookid.getText());  // Book ID
+//
+//            int updated = pst.executeUpdate();
+//            if (updated > 0) {
+//                JOptionPane.showMessageDialog(this, "Book Returned Successfully");
 //                txtidate.setText("");
 //                txtbookid.setText("");
 //                txtbookname.setText("");
 //                txtstudid.setText("");
 //                txtstudname.setText("");
 //                txtduedate.setText("");
-//                
-//            } catch (SQLException ex) {
-//                Logger.getLogger(ReturnBook.class.getName()).log(Level.SEVERE, null, ex);
+//            } else {
+//                JOptionPane.showMessageDialog(this, "No matching book found to update");
 //            }
+//        } catch (SQLException ex) {
+//            Logger.getLogger(ReturnBook.class.getName()).log(Level.SEVERE, null, ex);
 //        }
-    if (txtstudid.getText().equals("")) {
-        JOptionPane.showMessageDialog(this, "All fields are required");
-        txtstudid.requestFocus();
-    } else {
-        try {
-            pst = con.prepareStatement("UPDATE book1 SET status=?, issue=?, duedate=?, stud1id=? WHERE id=?");
-
-            pst.setString(1, "Returned"); // Use "Returned" instead of "Issued"
-            pst.setString(2, "");         // Clear issue date
-            pst.setString(3, "");         // Clear due date
-            pst.setNull(4, java.sql.Types.INTEGER); // Set stud1id to NULL
-            pst.setString(5, txtbookid.getText());  // Book ID
-
-            int updated = pst.executeUpdate();
-            if (updated > 0) {
-                JOptionPane.showMessageDialog(this, "Book Returned Successfully");
-                txtidate.setText("");
-                txtbookid.setText("");
-                txtbookname.setText("");
-                txtstudid.setText("");
-                txtstudname.setText("");
-                txtduedate.setText("");
-            } else {
-                JOptionPane.showMessageDialog(this, "No matching book found to update");
-            }
-        } catch (SQLException ex) {
-            Logger.getLogger(ReturnBook.class.getName()).log(Level.SEVERE, null, ex);
-        }
-    }
+//    }
 
     }//GEN-LAST:event_btnreturnActionPerformed
 
