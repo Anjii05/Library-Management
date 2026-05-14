@@ -31,7 +31,7 @@ public class Connect {
     Connection con = null;
     try {
         Class.forName("com.mysql.cj.jdbc.Driver");
-        con = DriverManager.getConnection("jdbc:mysql://localhost:3307/library", "root", "Anjali123");
+        con = DriverManager.getConnection("jdbc:mysql://localhost:3306/library", "root", "Anjali123");
     } catch (ClassNotFoundException ex) {
         Logger.getLogger(Connect.class.getName()).log(Level.SEVERE, "Driver not found", ex);
     } catch (SQLException ex) {
